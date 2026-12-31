@@ -15,3 +15,18 @@ Recorded 2026-12-31 from the implementation in commit `3762c67`. These are inher
 
 ## X-001 · Shell Python cannot import the notebook's first dependency
 2026-12-31. A local import probe stopped with `ModuleNotFoundError: No module named 'numpy'`. The probe could not establish that the active interpreter matched the notebook kernel, and no dependencies were installed during adoption.
+
+## D-003 · Start the fully occupied q-state chain
+2026-12-31. The user specified a single delta interaction and both signs of exchange. Archived the diluted model with its own METHOD.md. Removed the vacancy degree of freedom from the active model. Each pair contributes once in the six-site trace. Use J=±1/T to keep the physical temperature positive for either sign.
+
+## D-004 · Use regularly spaced staggered centers
+2026-12-31. Both supplied papers show three sites with spacing two in each block and block centers three sites apart. This also matches the Blume–Capel source and Eq. 2 of the Ising manuscript. It preserves locally alternating spins, partitions the chain and treats either direction equivalently. For a three-way tie, distribute the weight equally over represented colors to preserve reflection and permutation symmetry. This choice is provisional. Use one fixed unequal color pair as in the Potts lattice-gas implementation.
+
+## X-002 · Do not reuse the archived or parity-shifted placement for the main study
+2026-12-31. The old diluted notebook overlaps site 5 at r=2. The sibling Ising and Potts lattice-gas staggered files start the right cell two sites earlier at odd r than the papers' regular centers. The sibling Ising nearest-neighbor-only trace takes J=1 in Potts units to 1.19025134 while the paper placement gives 0.77976612. This spurious growth and the drawing prompted the geometry correction before scanning.
+
+## D-005 · Resolve short distances and evolve the leading power-law tail
+2026-12-31. The full distance tree grows as 3^n. Use the conditional block moment to propagate its leading amplitude, resolve R=128 distances, and check against six steps with all required distances and a separate R=64 scan. The derivation is in README.md. Use J2 to track growth because J1 can grow for many steps on the disordered side. Check both basins at ±1% of each estimate. The autonomous even sector limits the physical interpretation of this estimator.
+
+## D-006 · Use two Ising controls
+2026-12-31. The q=2 identity gives K=J/2 for Ising spins, hence a separately enumerated Ising spin-product trace tests the implementation. Compare with Monte Carlo estimates from Luijten & Blöte, Table II, https://csml.northwestern.edu/resources/Reprints/prb1.pdf to assess the physical temperature scale. No empirical scale factor is fitted.

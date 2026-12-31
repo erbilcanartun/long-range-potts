@@ -3,8 +3,8 @@
 <!-- Goal, fixed requirements and rules only. Chosen or rejected solutions go to DECISIONS.md. -->
 
 - **Name:** long-range-potts
-- **Goal:** Study the one-dimensional long-range diluted Potts system using renormalization group analysis, as described in README.md.
-- **Success criteria:** The repository describes the research scope. The next deliverable and scientific acceptance criteria are open.
+- **Goal:** Study the one-dimensional long-range q-state Potts model by renormalization group, construct phase diagrams and investigate critical phenomena.
+- **Success criteria:** First demonstrate single trajectories from a signed J or temperature, compare multiple ferromagnetic and antiferromagnetic starts for q=2 and q=3, estimate Tc versus the interaction exponent a, and validate against Ising behavior before further tasks.
 - **Type:** Computational physics research.
 - **Chat language:** Turkish
 - **Repository language:** English
@@ -15,8 +15,11 @@
 - The language settings are adoption defaults.
 
 ## Project rules
+- The first study uses only the pair term J times the color Kronecker delta, with power-law decay in separation. Every site carries a color.
+- Use staggered cells to preserve local antiferromagnetic order. Consider both signs of the exchange.
+- Preserve the earlier diluted calculations in the archive. Use the related Ising, Blume–Capel and Potts lattice-gas work as context.
 - Follow AGENTS.md for project-memory and local commit procedures.
 
 ## Environment
-- The existing notebook uses a Python 3 Jupyter kernel and imports NumPy and Matplotlib. Its saved kernel metadata identifies Python 3.13.5.
+- Use the project-local Python environment in .venv. Dependencies are listed in requirements.txt.
 - The repository has an MIT license.

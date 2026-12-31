@@ -1,27 +1,19 @@
 # STATE
 
-_Record: 0001_
+_Record: 0002_
 
 ## Now
-- The project baseline has been installed and populated from the repository and its two pre-adoption commits. The files are on disk and local commit permission for Codex is off.
-- The research implementation lives in `notebooks/rg_flow.ipynb`. It computes coupling flows for a three-color Potts model with vacancies, optionally tracks normalized transfer matrices, and includes a critical-coupling search and critical-temperature scan.
-- `figures/` contains PNGs for the three coupling flows. `docs/model.heic` is a tracked HEIC asset whose contents were not verified during adoption.
+- Waiting for user approval of the first pure Potts calculation. The user wants verification before additional research tasks.
+- Run `.venv/bin/python potts_rg.py --q 3 --a 1.5 --J 2.8` for a single flow. The scan and figure scripts, test suite and interpretation are documented in README.md.
+- Eight tests pass. The q=2 coupling matches twice the Ising spin coupling. The 54 positive-J estimates decrease in temperature with increasing a for each q, and all 324 sampled negative-J flows approach zero.
+- The absolute transition scale is an open issue. At a=1.5, q=2 gives Tc=0.41367 in Potts units versus a Monte Carlo reference of 2.18193. The two-cell approximation has an autonomous even-distance sector.
 
 ## Story so far
-- `4d6f1d8` introduced the scope and MIT license. `3762c67` added the notebook, model asset, figures, and Python ignore rules.
-- The notebook stores a six-step flow example and a single-point critical-coupling output of approximately 2.2807863 at exponent 1 with zero bare K and Δ. These are saved outputs and have not been reproduced in this checkout.
-- 2026-12-31 — The user asked to adopt the project. The adoption captured the visible research history and implementation, leaving the notebook, figures, and model asset untouched.
+- Commits 4d6f1d8 and 3762c67 introduced the diluted study. Commit 82db340 recorded the initial adoption.
+- 2026-12-31 — The user clarified the long-term phase-diagram and critical-phenomena goal, and requested the fully occupied q-state chain. Archived the initial study under archive/diluted-potts and recorded the handwritten equations and notebook differences in METHOD.md.
+- Reviewed the three sibling implementations and both local papers. The active regular staggered geometry follows their Fig. 1 and the Blume–Capel implementation. The Ising staggered library uses a different odd-separation placement.
 
-## Tasks
-- Waiting for direction — Establish the next research deliverable and its acceptance criteria.
-
-## Open questions and discussions
-- Which model conventions, references, or prior results should carry forward from work outside this repository?
-- Is the next priority reproducing the current results, checking the RG conventions, or pursuing another research question?
-
-## Risks and unverified assumptions
-- The scan cell specifies seven exponents from 0.8 to 2.0, while its saved output logs ten exponents from 0.75 to 2.0. The existing critical-temperature plot has not been reproduced from the current inputs.
-- The code groups both alternative occupied colors in R(ab). The intended degeneracy convention needs confirmation before interpreting that ratio quantitatively.
-- Both iteration paths update only distances up to max_k and keep the initialized tail. Their initial array lengths differ. The impact on convergence has not been checked.
-- The phase test classifies runs that reach neither threshold as disordered. Sensitivity to the step count, finite-distance treatment, and thresholds is unverified.
-- The active shell Python could not import NumPy. No dependency manifest was found, and the notebook was not executed.
+## Open questions and risks
+- Discuss the physical temperature discrepancy, the even-sector constraint, and the difference between the sibling geometry and the paper before expanding the study.
+- The three-color tie rule can erase period-three order. The AF scan is finite. Interpret a<=1 as a formal recursion without normalization. Depth sensitivity peaks at a=2.
+- The old diluted numerical outputs remain historical and unverified.
