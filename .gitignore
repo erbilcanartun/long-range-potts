@@ -85,3 +85,10 @@ wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+
+.env*
+!.env.example
+.DS_Store
+.venv/
+node_modules/
+.claude/settings.local.json
