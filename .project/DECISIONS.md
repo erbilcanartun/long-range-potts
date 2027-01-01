@@ -39,3 +39,9 @@ Recorded 2026-12-31 from the implementation in commit `3762c67`. These are inher
 
 ## D-009 · Check the Néel basin with alternating-sign two-state couplings
 2027-01-01. The user's ordered AF example requires a coupling profile compatible with alternating order. For q=2 and Ising, use negative odd bonds and positive even bonds as a separate example alongside uniform AF. The sublattice transformation equates this profile with the ferromagnetic recursion. Direct traces verify the map with and without the tail. Keep the uniform AF scan for q=2 through 5.
+
+## D-010 · Use the running tail for the uniform AF survey
+2027-01-01. The user selected the running tail for routine scans, with occasional shrinking-range checks. The AF scan monitors the norm of 128 couplings of either sign instead of applying the positive-J J2 phase test. Compare six full-support steps at selected points and extend residual physical runs to step 128.
+
+## D-011 · Test the BK question in the microscopic color channel
+2027-01-01. The staggered q=3 projection loses a perfect period-three pattern. Use independent periodic-ring Monte Carlo with all interaction images, period-q structure factors, their size dependence and adjacent-mode ratios. Distinguish conventional ordering, a finite-size crossover, and extended scaling. Record the formal a<=1 recursion separately. Use convexity and the phase-shift wall cost to characterize periodic ground states.

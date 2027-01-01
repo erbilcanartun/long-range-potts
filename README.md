@@ -91,3 +91,10 @@ Run `.venv/bin/python staggered_scan.py` and `.venv/bin/python staggered_figures
 The shrinking calculation uses $D_n=4\cdot3^{10-n}-2$ distinct bond distances for the critical scan, from 236,194 to 2. The fixed-range calculation uses 388 slots, with 128 direct updates and 260 values from the running tail. Both curves use the same ten-step growth test and coupling tolerance. The new decay exit requires $J_2<10^{-2}$ in Potts units and a drop to below half of its bare value. The second criterion prevents a weak bare coupling below $10^{-2}$ from being classified before it has a chance to grow. The fallback compares the tenth value with the bare one.
 
 Uniform AF uses $J_r=-|J|r^{-a}$ for every r. The displayed flows weaken, with a longer-lived nearest bond for q=2. The ordered example uses $J_r=|J|(-1)^r r^{-a}$, which favors a period-two Néel pattern. For Ising and q=2, flipping one sublattice maps it to the ferromagnet. Since the staggered blocks lie on single sublattices and the centers are separated by three sites, the same transformation maps the full RG trajectory. This explains the coincident ferromagnetic and Néel critical curves. The uniform AF scan detects no flow to the Néel pattern in the sampled window. The formal low-a results and ten-step estimates represent the stated RG tests.
+
+## Uniform antiferromagnetic phase survey
+
+See [the AF phase study](AF_PHASES.md) for the Berker–Kadanoff diagnostics, the period-q ground-state calculation, and the Monte Carlo checks independent of the block projection.
+
+- [RG map for q=2–5](figures/af_rg_map.png)
+- [Finite-size scaling of the antiferromagnetic structure factor](figures/af_size_scaling.png)

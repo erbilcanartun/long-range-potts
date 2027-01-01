@@ -10,6 +10,7 @@
 - **Repository language:** English
 
 ## User preferences
+- Use the power-law tail for routine RG scans. Compare with the shrinking distance calculation at selected points when needed.
 - Follow the project through chat and explain any files that need the user's attention.
 - Keep the workflow and the repository lean.
 - The language settings are adoption defaults.
