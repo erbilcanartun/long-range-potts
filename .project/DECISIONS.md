@@ -30,3 +30,12 @@ Recorded 2026-12-31 from the implementation in commit `3762c67`. These are inher
 
 ## D-006 · Use two Ising controls
 2026-12-31. The q=2 identity gives K=J/2 for Ising spins, hence a separately enumerated Ising spin-product trace tests the implementation. Compare with Monte Carlo estimates from Luijten & Blöte, Table II, https://csml.northwestern.edu/resources/Reprints/prb1.pdf to assess the physical temperature scale. No empirical scale factor is fitted.
+
+## D-007 · Compare directly with the saved Ising temperature curve
+2026-12-31. The user specified the prior Ising plot and the range down to 0.70. Use the original 48 pairs in exponents.csv and show both the native Potts temperature and its conversion to Ising units. Use ten steps with shrinking distance support and the same J2 growth criterion to isolate tail effects. Keep unbracketed estimates blank. The historical contiguous code at ce1721f reproduces the curve with a step-3 versus step-2 test. The present-day sibling implementation uses another rule.
+
+## D-008 · Use a ten-step comparison and a higher decay threshold
+2027-01-01. The user requested ten-step trajectories and a decay threshold of 10^-2. Use this threshold in the new scans in Potts units. Also require the coupling to fall below half its bare value so very small trial couplings can still grow. Match the phase test, coupling interval and tolerance across the shrinking and fixed-range methods.
+
+## D-009 · Check the Néel basin with alternating-sign two-state couplings
+2027-01-01. The user's ordered AF example requires a coupling profile compatible with alternating order. For q=2 and Ising, use negative odd bonds and positive even bonds as a separate example alongside uniform AF. The sublattice transformation equates this profile with the ferromagnetic recursion. Direct traces verify the map with and without the tail. Keep the uniform AF scan for q=2 through 5.

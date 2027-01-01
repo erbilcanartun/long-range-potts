@@ -69,8 +69,8 @@ def ising_kernels():
 def indices(size):
     if size < 1:
         raise ValueError("An RG step needs at least one output distance")
-    sites = np.array([positions(r) for r in range(1, size + 1)])
-    distances = np.abs(sites[:, 3, None] - 1 + np.arange(-4, 5, 2))
+    centers = 3 * np.arange(1, size + 1)
+    distances = np.abs(centers[:, None] + np.arange(-4, 5, 2))
     return np.column_stack((np.full(size, 2), np.full(size, 4), distances)) - 1
 
 
@@ -80,13 +80,18 @@ def step(couplings, q, size, *, ising=False):
     lookup = indices(size)
     if bonds.ndim != 1 or len(bonds) <= lookup.max():
         raise ValueError("Insufficient distances for the requested RG step")
-    local = bonds[lookup]
-    logs = []
-    for counts, weights in kernels(q, ising):
-        energy = local @ counts + weights
-        peak = energy.max(axis=1)
-        logs.append(peak + np.log(np.exp(energy - peak[:, None]).sum(axis=1)))
-    return (logs[0] - logs[1]) / (2 if ising else 1)
+    terms = kernels(q, ising)
+    result = np.empty(size)
+    for start in range(0, size, 4096):
+        rows = slice(start, start + 4096)
+        local = bonds[lookup[rows]]
+        logs = []
+        for counts, weights in terms:
+            energy = local @ counts + weights
+            peak = energy.max(axis=1)
+            logs.append(peak + np.log(np.exp(energy - peak[:, None]).sum(axis=1)))
+        result[rows] = logs[0] - logs[1]
+    return result / 2 if ising else result
 
 
 def tail_factor(bonds, q, a, ising=False):
@@ -108,16 +113,28 @@ def tail_factor(bonds, q, a, ising=False):
     return moment**2 / 3**a
 
 
-def flow(q, a, J, steps=16, cutoff=128, *, ising=False):
+def power_law(distances, q, a, J, alternating):
+    """Return the bare profile normalized to the signed nearest bond."""
+    if alternating and (q != 2 or J >= 0):
+        raise ValueError("Alternating-sign bonds require q=2 and negative nearest exchange")
+    shape = distances**(-a)
+    if alternating:
+        # J is the nearest-neighbor coupling, so odd distances have its sign.
+        shape[1::2] *= -1
+    return shape
+
+
+def flow(q, a, J, steps=16, cutoff=128, *, ising=False, alternating=False):
     """Yield the signed coupling vector at each scale, including the bare vector."""
     if not np.isfinite([J, a]).all() or a <= 0 or steps < 0 or cutoff < 4:
         raise ValueError("Expected finite J, positive a, steps >= 0 and cutoff >= 4")
     kernels(q, ising)
     distances = np.arange(1, max(positions(cutoff)), dtype=float)
-    bonds = J * distances**(-a)
+    shape = power_law(distances, q, a, J, alternating)
+    bonds = J * shape
     amplitude = J
     yield bonds[:cutoff].copy()
-    tail = distances[cutoff:]**(-a)
+    tail = shape[cutoff:]
     for _ in range(steps):
         amplitude *= tail_factor(bonds, q, a, ising)
         bonds[:cutoff] = step(bonds, q, cutoff, ising=ising)
@@ -127,26 +144,52 @@ def flow(q, a, J, steps=16, cutoff=128, *, ising=False):
         yield bonds[:cutoff].copy()
 
 
-def critical_coupling(q, a, steps=192, cutoff=128, *, ising=False):
-    """Finite-depth FM estimate from J_2(n) = J_2(0), restricted to the scan range."""
-    if not 0.8 <= a <= 2 or steps < 1:
-        raise ValueError("The scan uses 0.8 <= a <= 2 and steps >= 1")
+def shrinking_flow(q, a, J, steps=10, final_size=6, *, ising=False, alternating=False):
+    """Compute every distance needed at the next step without a tail model."""
+    if steps < 0 or final_size < 1 or a <= 0 or not np.isfinite([a, J]).all():
+        raise ValueError("Expected positive final_size and a, finite J and nonnegative steps")
+    size = (final_size + 2) * 3**steps - 2
+    distances = np.arange(1, size + 1, dtype=float)
+    bonds = J * power_law(distances, q, a, J, alternating)
+    yield bonds
+    for _ in range(steps):
+        size = (size - 4) // 3
+        bonds = step(bonds, q, size, ising=ising)
+        yield bonds
+
+
+class NoTransitionBracket(ValueError):
+    """The search endpoints do not run from decay to growth."""
+
+
+def critical_coupling(q, a, steps=192, cutoff=128, *, ising=False, decay_threshold=1e-2):
+    """Finite-depth FM estimate from J_2(n) = J_2(0)."""
+    if not 0.7 <= a <= 2 or steps < 1:
+        raise ValueError("The scan uses 0.7 <= a <= 2 and steps >= 1")
+    return growth_crossing(lambda initial: flow(q, a, initial, steps, cutoff, ising=ising),
+                           decay_threshold=decay_threshold, coupling_scale=2 if ising else 1)
+
+
+def growth_crossing(make_trajectory, *, decay_threshold=1e-2, coupling_scale=1, tolerance=1e-8):
+    """Bisect the same J2 growth test for either distance treatment."""
 
     def grows(initial):
-        trajectory = flow(q, a, initial, steps, cutoff, ising=ising)
-        start = next(trajectory)[1]
+        trajectory = make_trajectory(initial)
+        start = coupling_scale * next(trajectory)[1]
+        decay = min(decay_threshold, start / 2)
         for row in trajectory:
             # Stop well inside either basin to avoid overflow and cancellation.
-            if row[1] < 1e-10:
+            bond = coupling_scale * row[1]
+            if bond < decay:
                 return False
-            if row[1] > 100:
+            if bond > 100:
                 return True
-        return row[1] > start
+        return bond > start
 
     low, high = 1e-5, 16.0
     if grows(low) or not grows(high):
-        raise ValueError("No growth/decay bracket for this scan")
-    while high - low > 1e-8:
+        raise NoTransitionBracket("No growth/decay bracket for this scan")
+    while high - low > tolerance:
         mid = (high + low) / 2
         if grows(mid):
             high = mid
@@ -158,11 +201,14 @@ def critical_coupling(q, a, steps=192, cutoff=128, *, ising=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--q", type=int, required=True)
+    parser.add_argument("--ising", action="store_true", help="use the spin-product trace in Ising K units")
     parser.add_argument("--a", type=float, required=True)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--J", type=float, help="signed nearest-neighbor coupling")
     source.add_argument("--temperature", type=float, help="positive T in units of |exchange|")
     parser.add_argument("--af", action="store_true", help="negative exchange with --temperature")
+    parser.add_argument("--alternating", action="store_true",
+                        help="negative odd and positive even bonds for q=2")
     parser.add_argument("--steps", type=int, default=16)
     parser.add_argument("--cutoff", type=int, default=128)
     args = parser.parse_args()
@@ -173,6 +219,11 @@ if __name__ == "__main__":
         J = (-1 if args.af else 1) / args.temperature
     elif args.af:
         parser.error("use signed --J or --temperature with --af")
-    print("step,J1,J2,J3,J4")
-    for n, row in enumerate(flow(args.q, args.a, J, args.steps, args.cutoff)):
+    if args.ising and args.q != 2:
+        parser.error("--ising requires --q 2")
+    if args.alternating and (args.q != 2 or J >= 0):
+        parser.error("--alternating requires --q 2 and negative nearest exchange")
+    print("step,K1,K2,K3,K4" if args.ising else "step,J1,J2,J3,J4")
+    for n, row in enumerate(flow(args.q, args.a, J, args.steps, args.cutoff,
+                                 ising=args.ising, alternating=args.alternating)):
         print(n, *row[:4], sep=",")

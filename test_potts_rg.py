@@ -6,7 +6,8 @@ from pathlib import Path
 
 import numpy as np
 
-from potts_rg import critical_coupling, flow, positions, projection, step
+from potts_rg import (NoTransitionBracket, critical_coupling, flow, positions,
+                      projection, shrinking_flow, step)
 
 
 def direct_trace(q, bonds, r):
@@ -50,6 +51,25 @@ class TestRG(unittest.TestCase):
             ising = np.array(list(flow(2, 1.5, J/2, 12, ising=True)))
             np.testing.assert_allclose(potts, 2*ising, atol=1e-11, rtol=1e-11)
 
+    def test_period_two_gauge_equivalence(self):
+        for simulate in (flow, shrinking_flow):
+            for ising in (False, True):
+                positive = simulate(2, 1.5, 3.5, 4, ising=ising)
+                alternating = simulate(2, 1.5, -3.5, 4, ising=ising, alternating=True)
+                for baseline, neel in zip(positive, alternating, strict=True):
+                    signs = np.ones(baseline.size)
+                    signs[::2] = -1
+                    np.testing.assert_allclose(neel, baseline * signs, atol=1e-12, rtol=1e-12)
+
+    def test_weak_coupling_below_decay_threshold_can_grow(self):
+        from potts_rg import growth_crossing
+
+        def trajectory(initial):
+            yield [0, initial]
+            yield [0, initial * (1.5 if initial > .003 else .4)]
+
+        self.assertAlmostEqual(growth_crossing(trajectory), .003, places=7)
+
     def test_short_range(self):
         for J in (-4., -1., 1., 4.):
             bonds = np.zeros(16)
@@ -67,6 +87,14 @@ class TestRG(unittest.TestCase):
                     bonds = step(bonds, q, size)
                 result = list(flow(q, 1.5, J, 6, 128))[-1]
                 np.testing.assert_allclose(result[:4], bonds, atol=5e-4, rtol=0)
+
+    def test_shrinking_range(self):
+        rows = list(shrinking_flow(2, 1.5, 2.4))
+        self.assertEqual([len(row) for row in rows],
+                         [472390, 157462, 52486, 17494, 5830, 1942, 646, 214, 70, 22, 6])
+        np.testing.assert_allclose(rows[-1][:2], [18.48660096, .56381946], atol=1e-8)
+        with self.assertRaises(NoTransitionBracket):
+            critical_coupling(2, .7)
 
     def test_transition(self):
         for q in (2, 3):

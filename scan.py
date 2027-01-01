@@ -15,10 +15,10 @@ def scan():
     af_rows = []
     for a in exponents:
         for q in (2, 3):
-            jc = critical_coupling(q, a)
-            shorter = critical_coupling(q, a, steps=96)
-            smaller = critical_coupling(q, a, cutoff=64)
-            ising = critical_coupling(2, a, ising=True) if q == 2 else ""
+            jc = critical_coupling(q, a, decay_threshold=1e-10)
+            shorter = critical_coupling(q, a, steps=96, decay_threshold=1e-10)
+            smaller = critical_coupling(q, a, cutoff=64, decay_threshold=1e-10)
+            ising = critical_coupling(2, a, ising=True, decay_threshold=1e-10) if q == 2 else ""
             rows.append([q, a, jc, 1 / jc, shorter, smaller, ising])
             for initial in (-.75, -2., -2.8, -4., -8., -16.):
                 trajectory = np.array(list(flow(q, a, initial, 192, 128)))
