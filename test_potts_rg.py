@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from potts_rg import (NoTransitionBracket, critical_coupling, flow, positions,
+from potts_rg import (NoTransitionBracket, critical_coupling, flow, kernels, positions,
                       projection, shrinking_flow, step)
 
 
@@ -44,6 +44,15 @@ class TestRG(unittest.TestCase):
             expected = [direct_trace(q, bonds, r) for r in (1, 2, 3)]
             np.testing.assert_allclose(step(bonds, q, 3), expected, atol=1e-13, rtol=0)
             np.testing.assert_allclose(step(np.zeros(13), q, 3), 0, atol=1e-14)
+
+    def test_color_pattern_multiplicities(self):
+        # q=6 permits all six microscopic spins to be distinct.
+        bonds = np.random.default_rng(25).uniform(-2, 1, 7)
+        self.assertAlmostEqual(step(bonds, 6, 1)[0], direct_trace(6, bonds, 1), places=12)
+        for q in (8, 64):
+            for _, log_weights in kernels(q):
+                self.assertAlmostEqual(np.exp(log_weights).sum() / q**4, 1.)
+            self.assertAlmostEqual(step(np.zeros(7), q, 1)[0], 0.)
 
     def test_ising(self):
         for J in (-8, -1, 1, 2.8):

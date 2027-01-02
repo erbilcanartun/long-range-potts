@@ -2,6 +2,7 @@
 from collections import Counter
 from functools import lru_cache
 from itertools import product
+from math import perm
 import argparse
 
 import numpy as np
@@ -22,6 +23,37 @@ def projection(cell, color):
     return float(count >= 2)
 
 
+def equality_patterns(sites, next_color):
+    """Reserve colors 0 and 1, and introduce other colors in first-use order."""
+    if not sites:
+        yield (), next_color - 2
+        return
+    for color in range(next_color + 1):
+        for suffix, unnamed in equality_patterns(sites - 1, max(next_color, color + 1)):
+            yield (color, *suffix), unnamed
+
+
+@lru_cache(None)
+def potts_patterns():
+    grouped = []
+    for right_color in (0, 1):
+        weights = Counter()
+        for pattern, unnamed in equality_patterns(6, 2):
+            left, right = pattern[:3], pattern[3:]
+            weight = projection(left, 0) * projection(right, right_color)
+            if not weight:
+                continue
+            # Two internal distances and five offsets around the cell separation.
+            near = sum((s[0] == s[1]) + (s[1] == s[2]) for s in (left, right))
+            far = sum(s[0] == s[2] for s in (left, right))
+            counts = [near, far] + [0] * 5
+            for i, j in product(range(3), repeat=2):
+                counts[4 + j - i] += left[i] == right[j]
+            weights[tuple(counts), unnamed] += weight
+        grouped.append(weights)
+    return grouped
+
+
 @lru_cache(None)
 def kernels(q, ising=False):
     """Collect terms with identical pair counts before evaluating Boltzmann sums."""
@@ -29,22 +61,13 @@ def kernels(q, ising=False):
         raise ValueError("Use integer q >= 2, or q=2 for the Ising reference")
     if ising:
         return ising_kernels()
-    states = list(product(range(q), repeat=3))
-    groups = []
-    for color in (0, 1):
-        weighted = [(s, projection(s, color)) for s in states]
-        groups.append([(s, weight) for s, weight in weighted if weight])
     terms = []
-    for group in groups:
+    for group in potts_patterns():
         weights = Counter()
-        for (left, wl), (right, wr) in product(groups[0], group):
-            # Two internal distances and five offsets around the cell separation.
-            near = sum((s[0] == s[1]) + (s[1] == s[2]) for s in (left, right))
-            far = sum(s[0] == s[2] for s in (left, right))
-            counts = [near, far] + [0] * 5
-            for i, j in product(range(3), repeat=2):
-                counts[4 + j - i] += left[i] == right[j]
-            weights[tuple(counts)] += wl * wr
+        for (counts, unnamed), weight in group.items():
+            multiplicity = perm(q - 2, unnamed)
+            if multiplicity:
+                weights[counts] += multiplicity * weight
         counts = np.array(list(weights), dtype=float)
         terms.append((counts.T, np.log(list(weights.values()))))
     return terms

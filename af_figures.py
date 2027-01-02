@@ -87,6 +87,92 @@ def scaling():
     plt.close(fig)
 
 
+def temperature_comparison():
+    fm = np.genfromtxt(ROOT / "data/staggered_critical_10.csv", names=True,
+                       delimiter=",", dtype=None, encoding="utf-8")
+    af = read("af_structure_factor.csv")
+    fig, (critical, crossover) = plt.subplots(1, 2, figsize=(11.4, 5.6))
+    fig.subplots_adjust(left=.082, right=.971, top=.765, bottom=.18, wspace=.25)
+    heading(fig, "Transition and crossover temperatures in the Potts chain",
+            r"$q=2,3,4,5$   ·   Staggered RG and periodic-chain Monte Carlo   ·   $T$ in units of $|J|$")
+
+    for q, color in zip(range(2, 6), COLORS[:4], strict=True):
+        data = fm[(fm["model"] == f"Potts q={q}") & (fm["profile"] == "ferromagnetic")]
+        critical.plot(data["a"], data["Tc_tail"], color=color, lw=2.2, marker=".",
+                      ms=4, label=rf"$q={q}$")
+
+        ring = af[(af["q"] == q) & (af["N"] == 48*q)]
+        for a in np.unique(ring["a"]):
+            points = ring[ring["a"] == a]
+            ratio = points["R_q"]
+            crossings = np.flatnonzero((ratio[:-1] >= .5) & (ratio[1:] < .5))
+            if len(crossings) == 1:
+                i = crossings[0]
+                temperature = np.interp(.5, ratio[i:i+2][::-1], points["T"][i:i+2][::-1])
+                crossover.plot(a, temperature, marker="o", color=color, ms=7)
+
+    critical.set_title("Ferromagnetic transition", loc="left", weight="bold")
+    critical.set_ylabel(r"Critical temperature $T_c$")
+    critical.set_yscale("log")
+    critical.axvspan(.7, 1, color="#efe6d7", zorder=-1)
+    critical.set_xlim(.7, 2.02)
+    critical.set_xticks([.7, 1., 1.25, 1.5, 1.75, 2.])
+    critical.text(.025, .04, r"Formal RG at $a\leq1$", transform=critical.transAxes,
+                  fontsize=9, color="#705334")
+
+    crossover.set_title("Uniform antiferromagnet", loc="left", weight="bold")
+    crossover.set_ylabel(r"Crossover temperature $T_*$ at $R_q=0.5$")
+    crossover.set_ylim(0, .29)
+    crossover.set_xlim(1., 3.11)
+    crossover.set_xticks([1.1, 1.5, 2., 3.])
+    crossover.text(.035, .955, r"No finite $T_c$ detected   ·   $N=48q$",
+                   transform=crossover.transAxes, va="top", size=10, color=INK)
+    crossover.text(.035, .43, r"$q=4,5$ stayed below $R_q=0.5$ on this grid.",
+                   transform=crossover.transAxes, fontsize=9, color=INK)
+
+    for ax in (critical, crossover):
+        ax.set_xlabel("Interaction exponent a")
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(axis="y", color="#dfe7ed", linewidth=.8)
+        ax.set_axisbelow(True)
+    fig.legend(*critical.get_legend_handles_labels(), loc="upper center",
+               bbox_to_anchor=(.52, .863), ncol=4, frameon=False)
+    fig.text(.055, .049, "Left  10 RG steps with a power-law tail.   "
+             "Right  Points interpolate crossings in the sampled temperature range.", color=INK, size=9.5)
+    fig.savefig(ROOT / "figures/tc_vs_a_by_q.png", dpi=190)
+    plt.close(fig)
+
+
+def antiferromagnetic_tc():
+    data = read("af_rg.csv")
+    sampled = data[(data["a"] > 1) & np.isin(data["q"], [2, 3, 4, 5])]
+    a_min, a_max = sampled["a"].min(), sampled["a"].max()
+    t_min, t_max = sampled["T"].min(), sampled["T"].max()
+
+    fig, ax = plt.subplots(figsize=(7.1, 4.6), layout="constrained")
+    ax.fill_between([a_min, a_max], t_min, t_max, color="#dcebee", zorder=0)
+    ax.set_xlim(1, 3.07)
+    ax.set_ylim(.014, 5.7)
+    ax.set_yscale("log")
+    ax.set_yticks([.02, .05, .1, .2, .5, 1., 2., 4.],
+                  ["0.02", "0.05", "0.1", "0.2", "0.5", "1", "2", "4"])
+    ax.set_xticks([1., 1.5, 2., 2.5, 3.])
+    ax.set_xlabel(r"Interaction exponent $a$")
+    ax.set_ylabel(r"Temperature $T$ (in units of $|J|$)")
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.grid(axis="y", color="#a1bac3", linewidth=.7, alpha=.45)
+    ax.text(.5, .56, r"No finite $T_c$ detected", ha="center", va="center",
+            transform=ax.transAxes, size=15, weight="bold", color=INK)
+    ax.text(.5, .47, r"$q=2,3,4,5$", ha="center", va="center",
+            transform=ax.transAxes, size=12, color=INK)
+    ax.text(.5, .23, "Shaded area shows the RG scan range", ha="center", va="center",
+            transform=ax.transAxes, size=9.5, color=INK)
+    fig.savefig(ROOT / "figures/af_tc_vs_a.png", dpi=190)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     rg_map()
     scaling()
+    temperature_comparison()
+    antiferromagnetic_tc()

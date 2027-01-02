@@ -45,3 +45,6 @@ Recorded 2026-12-31 from the implementation in commit `3762c67`. These are inher
 
 ## D-011 · Test the BK question in the microscopic color channel
 2027-01-01. The staggered q=3 projection loses a perfect period-three pattern. Use independent periodic-ring Monte Carlo with all interaction images, period-q structure factors, their size dependence and adjacent-mode ratios. Distinguish conventional ordering, a finite-size crossover, and extended scaling. Record the formal a<=1 recursion separately. Use convexity and the phase-shift wall cost to characterize periodic ground states.
+
+## D-012 · Extend the uniform AF check with exact color multiplicities
+2027-01-02. Group the six-spin trace by color equality so higher q can be evaluated without enumerating q^6 spin assignments. The high-q study uses running tails, shrinking-range and larger-cutoff controls at cold points, and temperature-local Monte Carlo mixing checks at selected q.

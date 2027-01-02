@@ -97,4 +97,6 @@ Uniform AF uses $J_r=-|J|r^{-a}$ for every r. The displayed flows weaken, with a
 See [the AF phase study](AF_PHASES.md) for the Berker–Kadanoff diagnostics, the period-q ground-state calculation, and the Monte Carlo checks independent of the block projection.
 
 - [RG map for q=2–5](figures/af_rg_map.png)
+- [Uniform antiferromagnetic critical-temperature survey](figures/af_tc_vs_a.png)
 - [Finite-size scaling of the antiferromagnetic structure factor](figures/af_size_scaling.png)
+- [Critical temperature versus a for q=2–5, with uniform AF crossovers](figures/tc_vs_a_by_q.png)

@@ -30,10 +30,24 @@ def interactions(length, a):
 def transpose_segment(weights, spins, fields, q, beta):
     """Swap two colors on a random interval. Only bonds crossing its ends change."""
     length = len(spins)
-    color_a = np.random.randint(q)
-    color_b = (color_a + np.random.randint(1, q)) % q
-    first = np.random.randint(length)
-    width = np.random.randint(2, max(3, length // 5))
+    if q >= 6:
+        first = np.random.randint(length)
+        width = np.random.randint(2, max(3, length // 5))
+        if np.random.random() < .75:
+            # The chosen adjacent pair is inside the interval. Its unordered
+            # color pair is the same in the reverse proposal.
+            site = (first + np.random.randint(width - 1)) % length
+            color_a, color_b = spins[site], spins[(site + 1) % length]
+            if color_a == color_b:
+                return 0.
+        else:
+            color_a = np.random.randint(q)
+            color_b = (color_a + np.random.randint(1, q)) % q
+    else:
+        color_a = np.random.randint(q)
+        color_b = (color_a + np.random.randint(1, q)) % q
+        first = np.random.randint(length)
+        width = np.random.randint(2, max(3, length // 5))
     delta_e = 0.
     for i in range(width):
         site = (first + i) % length
@@ -132,7 +146,7 @@ def structure_factor(spins, q):
     return power * q / (length * (q - 1))
 
 
-def run_point(task):
+def run_point(task, *, record_local_swaps=False):
     q, a, periods, temperatures = task
     length = q * periods
     weights = interactions(length, a)
@@ -145,7 +159,7 @@ def run_point(task):
                                   BLOCKS, BLOCK_LENGTH * duration, THIN)
         power = structure_factor(snapshots, q)
         blocks.append(power.reshape(BLOCKS, -1, *power.shape[1:]).mean(axis=1))
-        swap_rates.append(swaps.min())
+        swap_rates.append(swaps)
     data = np.array(blocks)
     mean = data.mean(axis=(0, 1))
     stderr = data.reshape(-1, *mean.shape).std(axis=0, ddof=1) / np.sqrt(2 * BLOCKS)
@@ -155,11 +169,15 @@ def run_point(task):
     side = (mean[:, periods - 1] + mean[:, right]) / 2
     hot, cold = data.mean(axis=1)[:, :, periods]
     rows = []
+    least_swap = np.min(swap_rates, axis=0)
     for k, temperature in enumerate(temperatures):
-        rows.append((q, a, length, temperature, peak[k], stderr[k, periods],
-                     1 - side[k]/peak[k], np.argmax(mean[k, 1:])+1,
-                     mean[k, 1:].max(), mean[k, 0], hot[k], cold[k], min(swap_rates)))
-    print(f"MC q={q}, a={a:g}, N={length}, swap={min(swap_rates):.2f}", flush=True)
+        row = (q, a, length, temperature, peak[k], stderr[k, periods],
+               1 - side[k]/peak[k], np.argmax(mean[k, 1:])+1,
+               mean[k, 1:].max(), mean[k, 0], hot[k], cold[k], least_swap.min())
+        if record_local_swaps:
+            row += (least_swap[max(0, k-1):k+1].min(),)
+        rows.append(row)
+    print(f"MC q={q}, a={a:g}, N={length}, swap={least_swap.min():.2f}", flush=True)
     return rows
 
 
